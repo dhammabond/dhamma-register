@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>แบบฟอร์มสมัครปฏิบัติธรรม</title>
+  <style>
+    body { font-family: 'Sarabun', sans-serif; padding: 20px; background-color: #f7f9fc; color: #333; }
+    .container { max-width: 400px; margin: auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+    h2 { text-align: center; color: #2c3e50; }
+    label { display: block; margin-top: 15px; font-weight: bold; }
+    input, select { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+    button { width: 100%; padding: 12px; background-color: #27ae60; color: white; border: none; border-radius: 6px; font-size: 16px; margin-top: 20px; cursor: pointer; }
+    #statusMsg { text-align:center; color:#888; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>แบบฟอร์มลงทะเบียน</h2>
+    <p id="statusMsg">กำลังโหลดระบบ...</p>
+    
+    <div id="formSection" style="display:none;">
+      <label>ชื่อ-นามสกุล จริง</label>
+      <input type="text" id="fullName" placeholder="กรอกชื่อ-นามสกุล">
+      
+      <label>เบอร์โทรศัพท์</label>
+      <input type="tel" id="phone" placeholder="08xxxxxxxx">
+      
+      <label>รอบการปฏิบัติธรรม</label>
+      <select id="retreatRound">
+        <option value="ครั้งที่ 1 (ก.ค. 69)">ครั้งที่ 1 (ก.ค. 69)</option>
+        <option value="ครั้งที่ 2 (ส.ค. 69)">ครั้งที่ 2 (ส.ค. 69)</option>
+      </select>
+      
+      <button onclick="submitForm()">ยืนยันการสมัคร</button>
+    </div>
+  </div>
+
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script>
+    var userProfile = {};
+    // นำ URL ที่คัดลอกจาก GAS มาใส่ในบรรทัดนี้
+    var GAS_API_URL = "https://script.google.com/macros/s/AKfycbytwudFZVdPNseGXAWJf_MDyKYk-gBDcyS8YFpE2UM6VWkrAW5_ok17w8x5hQIrQ7vG/exec"; 
+
+    window.onload = function() {
+      liff.init({ liffId: "2010328629-ddvmFKQJ" }).then(() => {
+        if (!liff.isLoggedIn()) {
+          liff.login();
+        } else {
+          liff.getProfile().then(profile => {
+            userProfile = profile;
+            document.getElementById('statusMsg').style.display = 'none';
+            document.getElementById('formSection').style.display = 'block';
+          });
+        }
+      });
+    };
+
+    function submitForm() {
+      var btn = document.querySelector('button');
+      btn.innerText = "กำลังบันทึกข้อมูล...";
+      btn.disabled = true;
+
+      var payload = {
+        uid: userProfile.userId,
+        displayName: userProfile.displayName,
+        fullName: document.getElementById('fullName').value,
+        phone: document.getElementById('phone').value,
+        retreatRound: document.getElementById('retreatRound').value
+      };
+
+      // ส่งข้อมูลไปยัง Google Apps Script
+      fetch(GAS_API_URL, {
+        method: "POST",
+        body: JSON.stringify(payload),
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8",
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        if(data.status === 'success') {
+          alert('ลงทะเบียนสำเร็จ ขออนุโมทนาบุญ');
+          liff.closeWindow(); // ปิดหน้าจอไลน์
+        } else {
+          alert('เกิดข้อผิดพลาด: ' + data.message);
+          btn.innerText = "ลองใหม่อีกครั้ง";
+          btn.disabled = false;
+        }
+      })
+      .catch(error => {
+        alert('เกิดข้อผิดพลาดในการเชื่อมต่อเครือข่าย');
+        btn.innerText = "ลองใหม่อีกครั้ง";
+        btn.disabled = false;
+      });
+    }
+  </script>
+</body>
+</html>
